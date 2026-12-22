@@ -1,1 +1,2 @@
-# orbitviewTV
+# Orbitview TV
+Original JPEG logo and 18 button crops. Deploy this directory as a Vercel project with no custom build command. The serverless `/api/catalog` aggregates IPTV-org metadata, streams, logos, feeds and guides, plus configured M3U sources. Dispatcharr exports and other authorized M3U/XMLTV files can be imported in Settings. Only use sources with appropriate viewing and distribution rights. External endpoints, playback, and EPG coverage are not verified in this offline environment. TVmaze, EPGTalk, Starlite and Nexonic are not automatically integrated; their schemas and terms require validation. No billing. No GitHub push or live deployment performed.
