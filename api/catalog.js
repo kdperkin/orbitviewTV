@@ -1,6 +1,58 @@
 const base='https://iptv-org.github.io/api/';
 const sources={iptv: 'https://iptv-org.github.io/iptv/index.m3u',freeTV:'https://raw.githubusercontent.com/Free-TV/IPTV/master/playlist.m3u8'};
+
+const AMERICAS='https://iptv-org.github.io/iptv/regions/amer.m3u';
+// New public playback links must be explicitly approved by the operator.
+// JSON array of exact URLs, not credentials, tokens, or wildcard domains.
+function approvedAmericas(){
+  try{const value=JSON.parse(process.env.ORBITVIEW_AMERICAS_APPROVED_URLS||'[]');return new Set(Array.isArray(value)?value.filter(x=>typeof x==='string'):[])}catch{return new Set()}
+}
+function parseAmericas(text){
+  if(!text.trimStart().startsWith('#EXTM3U'))throw Error('Not M3U');
+  const entries=[];let pending=null;
+  for(let line of text.split(/\r?\n/)){
+    line=line.trim();
+    if(line.startsWith('#EXTINF:')){
+      const a=Object.fromEntries([...line.matchAll(/([\w-]+)="([^"]*)"/g)].map(m=>[m[1],m[2]]));
+      const [id,feed]=(a['tvg-id']||'').split('@');
+      const name=line.replace(/"[^"]*"/g,'').split(',').slice(1).join(',').trim();
+      pending={id,feed,name,group:a['group-title'],country:a['tvg-country'],logo:a['tvg-logo'],restricted:/geo[- ]?(block|restrict|lock)|not available|region[- ]locked|\b(adult|xxx|porn|nsfw)\b/i.test(line)};
+    }else if(pending&&line.startsWith('#')){
+      // Reject playback directives rather than mimicking provider headers or DRM.
+      if(/^#(?:EXTVLCOPT|KODIPROP|EXTHTTP|EXT-X-KEY|EXT-X-SESSION-KEY)/i.test(line))pending.restricted=true;
+    }else if(pending&&line){
+      let safe=false;
+      try{const u=new URL(line);safe=u.protocol==='https:'&&!u.username&&!u.password&&!u.hash&&!/\b(token|auth|signature|password|key|jwt|expires)\b/i.test(u.search)&&!/[|]/.test(line)&&/\.(m3u8|mp4|webm)$/i.test(u.pathname)}catch{}
+      entries.push({...pending,url:line,safe:safe&&!pending.restricted});pending=null;
+    }
+  }
+  return entries;
+}
+async function mergeAmericas(text,map,meta,add){
+  const approved=approvedAmericas(),seen=new Set(),owners=new Map();
+  for(const c of map.values())for(const source of c.sources)if(!owners.has(source.url))owners.set(source.url,c.id);
+  const stats={entries:0,matched:0,addedSources:0,addedChannels:0,duplicates:0,excluded:0,unapproved:0};
+  for(const c of parseAmericas(text)){
+    stats.entries++;
+    if(!c.safe||!c.id||!c.name){stats.excluded++;continue}
+    const key=c.id+'\n'+c.url;
+    if(seen.has(key)){stats.duplicates++;continue}seen.add(key);
+    const existing=map.get(c.id),metadata=meta.get(c.id);
+    if(metadata?.is_nsfw||metadata?.closed){stats.excluded++;continue}
+    const match=existing?.sources.find(s=>s.url===c.url);
+    if(match){match.regions=[...new Set([...(match.regions||[]),'Americas'])];existing.regions=[...new Set([...(existing.regions||[]),'Americas'])];stats.matched++;continue}
+    if(owners.has(c.url)){stats.duplicates++;continue}
+    if(!approved.has(c.url)){stats.unapproved++;continue}
+    add(metadata||c,{url:c.url,feed:c.feed,origin:'IPTV-org Americas',regions:['Americas']});
+    const after=map.get(c.id);
+    if(after?.sources.some(s=>s.url===c.url)){
+      after.regions=[...new Set([...(after.regions||[]),'Americas'])];owners.set(c.url,c.id);stats.addedSources++;if(!existing)stats.addedChannels++;
+    }else stats.excluded++;
+  }
+  return stats;
+}
+
 async function get(url,json=false){const r=await fetch(url,{signal:AbortSignal.timeout(10000)});if(!r.ok)throw Error('HTTP '+r.status);return json?r.json():r.text()}
-module.exports=async(req,res)=>{const status={},map=new Map(),meta=new Map(),logos=new Map();function add(c,s){if(!c||c.is_nsfw||c.closed||/\b(adult|xxx|porn|nsfw)\b/i.test(c.name+' '+c.group)||!/^https:\/\//i.test(s.url)||s.referrer||s.user_agent)return;let id=c.id||'name:'+c.name.toLowerCase()+':'+(c.country||'');let a=map.get(id);if(!a){a={id,name:c.name,group:c.categories?.join(';')||c.group||'Other',country:c.country||'',logo:logos.get(id)||c.logo||'',website:c.website||'',sources:[]};map.set(id,a)}if(!a.sources.some(x=>x.url===s.url))a.sources.push(s)}
+module.exports=async(req,res)=>{const americasRequest=get(AMERICAS).then(content=>({content}),error=>({error}));const status={},map=new Map(),meta=new Map(),logos=new Map();function add(c,s){if(!c||c.is_nsfw||c.closed||/\b(adult|xxx|porn|nsfw)\b/i.test(c.name+' '+c.group)||!/^https:\/\//i.test(s.url)||s.referrer||s.user_agent)return;let id=c.id||'name:'+c.name.toLowerCase()+':'+(c.country||'');let a=map.get(id);if(!a){a={id,name:c.name,group:c.categories?.join(';')||c.group||'Other',country:c.country||'',logo:logos.get(id)||c.logo||'',website:c.website||'',sources:[]};map.set(id,a)}if(!a.sources.some(x=>x.url===s.url))a.sources.push(s)}
 const results=await Promise.allSettled(['channels','streams','logos','guides','feeds'].map(n=>get(base+n+'.json',true)));const data={};['channels','streams','logos','guides','feeds'].forEach((n,i)=>{status[n]=results[i].status;data[n]=results[i].status==='fulfilled'?results[i].value:[]});for(const c of data.channels)meta.set(c.id,c);for(const l of data.logos)if(l.channel&&l.url)logos.set(l.channel,l.url);for(const s of data.streams)add(meta.get(s.channel),{...s,origin:'IPTV-org'});
-await Promise.all(Object.entries(sources).map(async([origin,url])=>{try{let t=await get(url);if(!t.trimStart().startsWith('#EXTM3U'))throw Error('Not M3U');let c;for(let line of t.split(/\r?\n/)){line=line.trim();if(line.startsWith('#EXTINF:')){let a=Object.fromEntries([...line.matchAll(/([\w-]+)="([^"]*)"/g)].map(m=>[m[1],m[2]]));let [id,feed]=(a['tvg-id']||'').split('@');c={id,feed,name:line.replace(/"[^"]*"/g,'').split(',').slice(1).join(',').trim(),group:a['group-title'],country:a['tvg-country'],logo:a['tvg-logo']}}else if(c&&line&&!line.startsWith('#')){if(c.name)add(meta.get(c.id)||c,{url:line,feed:c.feed,origin});c=null}}status[origin]='loaded'}catch(e){status[origin]=e.message}}));const guides=data.guides.filter(g=>map.has(g.channel));res.setHeader('Cache-Control','s-maxage=900, stale-while-revalidate=86400');res.status(map.size?200:502).json({channels:[...map.values()],guides,status})};
+await Promise.all(Object.entries(sources).map(async([origin,url])=>{try{let t=await get(url);if(!t.trimStart().startsWith('#EXTM3U'))throw Error('Not M3U');let c;for(let line of t.split(/\r?\n/)){line=line.trim();if(line.startsWith('#EXTINF:')){let a=Object.fromEntries([...line.matchAll(/([\w-]+)="([^"]*)"/g)].map(m=>[m[1],m[2]]));let [id,feed]=(a['tvg-id']||'').split('@');c={id,feed,name:line.replace(/"[^"]*"/g,'').split(',').slice(1).join(',').trim(),group:a['group-title'],country:a['tvg-country'],logo:a['tvg-logo']}}else if(c&&line&&!line.startsWith('#')){if(c.name)add(meta.get(c.id)||c,{url:line,feed:c.feed,origin});c=null}}status[origin]='loaded'}catch(e){status[origin]=e.message}}));try{const region=await americasRequest;if(region.error)throw region.error;status.americas={state:'loaded',...await mergeAmericas(region.content,map,meta,add)}}catch(e){status.americas={state:'unavailable',error:e.message}};const guides=data.guides.filter(g=>map.has(g.channel));res.setHeader('Cache-Control','s-maxage=900, stale-while-revalidate=86400');res.status(map.size?200:502).json({channels:[...map.values()],guides,status})};
