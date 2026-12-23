@@ -39,11 +39,11 @@ function cinemaMeta(m,kind){if(!m||!cinemaId.test(m.id)||!m.name||m.type&&m.type
   return {id:'cm:'+m.id,name:plain(m.name),year:str(m.releaseInfo||m.year).slice(0,20),description:plain(m.description),genres,poster:https(m.poster)?m.poster:'',source:'Cinemeta',details:'https://www.imdb.com/title/'+m.id+'/',playable:false,kind,rating:/^\d(?:\.\d+)?$|^10(?:\.0+)?$/.test(str(m.imdbRating))?str(m.imdbRating):'',runtime:plain(m.runtime),cast:(Array.isArray(m.cast)?m.cast:[]).map(plain).filter(Boolean).slice(0,12),directors:(Array.isArray(m.director)?m.director:[]).map(plain).filter(Boolean).slice(0,6)};
 }
 async function cinemaList(kind,q,page,sort){const extras=[];
-  if(q)extras.push('search='+encodeURIComponent(q));else if(page>1)extras.push('skip='+((page-1)*100));
+  if(q)extras.push('search='+encodeURIComponent(q));else if(page>1)extras.push('skip='+((page-1)*50));
   const url=cinemeta+'/catalog/'+kind+'/'+(q?'top':sort)+(extras.length?'/'+extras.join('&'):'')+'.json';
   const data=await json(url);if(!Array.isArray(data.metas))throw Error('Unexpected movie directory response');
   const items=[...new Map(data.metas.map(m=>cinemaMeta(m,kind)).filter(Boolean).map(m=>[m.id,m])).values()];
-  return {items,total:items.length,hasMore:!q&&data.metas.length>=100,page,view:'discover',source:'Cinemeta'};
+  return {items,total:items.length,hasMore:!q&&data.metas.length>=50,page,view:'discover',source:'Cinemeta'};
 }
 async function cinemaItem(kind,id){const result=await json(cinemeta+'/meta/'+kind+'/'+id+'.json');const m=cinemaMeta(result.meta,kind);if(!m)throw Error('Title not available');
   let providers=[];try{const d=await json(watchhub+'/stream/'+kind+'/'+id+'.json');providers=[...new Map((Array.isArray(d.streams)?d.streams:[]).map(x=>providerLink(x.externalUrl)).filter(Boolean).map(x=>[x.url,x])).values()].slice(0,20)}catch{}
