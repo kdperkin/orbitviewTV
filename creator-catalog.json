@@ -1,0 +1,16 @@
+{
+  "creators": [
+    {"id":"UCIPPMRA040LQr5QPyJEbmXA","platform":"YouTube","name":"MrBeast Gaming","category":"gaming","url":"https://www.youtube.com/channel/UCIPPMRA040LQr5QPyJEbmXA","description":"Gaming challenges and entertainment"},
+    {"id":"UCKy1dAqELo0zrOtPkf0eTMw","platform":"YouTube","name":"IGN","category":"gaming","url":"https://www.youtube.com/channel/UCKy1dAqELo0zrOtPkf0eTMw","description":"Game reviews, interviews and events"},
+    {"id":"UCGq-a57w-aPwyi3pW7XLiHw","platform":"YouTube","name":"The Diary of a CEO","category":"podcast","url":"https://www.youtube.com/channel/UCGq-a57w-aPwyi3pW7XLiHw","description":"Long-form conversations"},
+    {"id":"UCBJycsmduvYEL83R_U4JriQ","platform":"YouTube","name":"Marques Brownlee","category":"lifestyle","url":"https://www.youtube.com/channel/UCBJycsmduvYEL83R_U4JriQ","description":"Technology and creator culture"},
+    {"id":"UC4eYXhJI4-7wSWc8UNRwD4A","platform":"YouTube","name":"NPR Music","category":"music","url":"https://www.youtube.com/channel/UC4eYXhJI4-7wSWc8UNRwD4A","description":"Tiny Desk and live performances"},
+    {"id":"riotgames","platform":"Twitch","name":"Riot Games","category":"gaming","url":"https://www.twitch.tv/riotgames","description":"Esports broadcasts"},
+    {"id":"pokimane","platform":"Twitch","name":"Pokimane","category":"lifestyle","url":"https://www.twitch.tv/pokimane","description":"Gaming and creator entertainment"},
+    {"id":"monstercat","platform":"Twitch","name":"Monstercat","category":"music","url":"https://www.twitch.tv/monstercat","description":"Electronic music"},
+    {"id":"gmhikaru","platform":"Kick","name":"GMHikaru","category":"gaming","url":"https://kick.com/gmhikaru","description":"Chess and competitive gaming"},
+    {"id":"chessbrah","platform":"Kick","name":"Chessbrah","category":"gaming","url":"https://kick.com/chessbrah","description":"Chess streams and entertainment"},
+    {"id":"fantatv","platform":"Kick","name":"FantaTV","category":"gaming","url":"https://kick.com/fantatv","description":"Gaming streams"}
+  ],
+  "originals": []
+}

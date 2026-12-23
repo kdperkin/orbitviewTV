@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0a0719">
+<title>Creator Hub | Orbitview TV</title>
+<link rel="stylesheet" href="/creators.css">
+<script src="/creators.js" defer></script>
+</head>
+<body>
+<header>
+  <a class="brand" href="/"><img src="/logo.jpg" alt="" width="42" height="42"><span>ORBIT<span>VIEW</span><small>TV</small></span></a>
+  <nav aria-label="Main navigation"><a href="/">Home · Live TV</a><a href="/creators.html" aria-current="page">Creator Hub</a><a href="#originals">Orbit Originals</a></nav>
+</header>
+<main>
+  <section class="hero">
+    <div class="hero-inner">
+      <p class="eyebrow">ORBITVIEW TV</p>
+      <h1>Creator Hub</h1>
+      <p>Discover creators, live streams and original channels across the universe of entertainment.</p>
+      <form id="search-form">
+        <label class="sr-only" for="query">Search creators or videos</label>
+        <input id="query" type="search" maxlength="80" placeholder="Search creators, channels or videos…">
+        <button class="primary" type="submit">Search</button>
+      </form>
+      <div class="platforms" role="group" aria-label="Platform filter">
+        <button type="button" data-platform="all" aria-pressed="true">All creators</button>
+        <button type="button" data-platform="YouTube" aria-pressed="false"><span class="dot yt"></span>YouTube</button>
+        <button type="button" data-platform="Twitch" aria-pressed="false"><span class="dot twitch"></span>Twitch</button>
+        <button type="button" data-platform="Kick" aria-pressed="false"><span class="dot kick"></span>Kick</button>
+        <button type="button" data-platform="originals" aria-pressed="false"><span class="dot orbit"></span>Orbit Originals</button>
+      </div>
+    </div>
+  </section>
+  <section class="content" aria-label="Creator categories">
+    <div class="section-head"><h2>Explore by category</h2><button class="text-btn" id="all-categories">All categories</button></div>
+    <div class="category-grid">
+      <button class="category gaming" data-category="gaming" aria-pressed="false"><span>Gaming &amp; Esports</span><span class="arrow" aria-hidden="true">→</span></button>
+      <button class="category podcast" data-category="podcast" aria-pressed="false"><span>Podcasts &amp; Talk Shows</span><span class="arrow" aria-hidden="true">→</span></button>
+      <button class="category lifestyle" data-category="lifestyle" aria-pressed="false"><span>Lifestyle &amp; Entertainment</span><span class="arrow" aria-hidden="true">→</span></button>
+      <button class="category music" data-category="music" aria-pressed="false"><span>Music &amp; Culture</span><span class="arrow" aria-hidden="true">→</span></button>
+    </div>
+  </section>
+  <section class="content" id="discovery" aria-labelledby="discovery-title">
+    <div class="section-head"><h2 id="discovery-title">Creator spotlight</h2><button id="reset" class="text-btn" hidden>Clear filters</button></div>
+    <p id="status" class="status" role="status" aria-live="polite">Loading creators…</p>
+    <div class="cards" id="creator-results"></div>
+    <div id="source-search" class="source-search" hidden></div>
+  </section>
+  <section class="content" id="originals" aria-labelledby="originals-title">
+    <div class="section-head"><h2 id="originals-title"><span class="orbit-mark">✦</span> Orbit Originals</h2></div>
+    <p class="section-copy">Exclusive independent channels and shows from creators selected by Orbit View.</p>
+    <div id="originals-results" class="cards"></div>
+    <div id="originals-empty" class="originals-empty" hidden><strong>Original channels are coming.</strong><p>When creators are approved and their original shows are available, their channels will appear here.</p></div>
+  </section>
+</main>
+<footer><a href="/">Orbitview TV</a> · A Universe of Entertainment</footer>
+<dialog id="player-dialog" aria-labelledby="player-title">
+  <div class="dialog-head"><h2 id="player-title">Creator player</h2><button id="close-player" aria-label="Close player">✕</button></div>
+  <div id="player-frame"></div>
+  <p><a id="player-source" target="_blank" rel="noopener noreferrer">Watch on the original platform ↗</a></p>
+</dialog>
+</body>
+</html>
