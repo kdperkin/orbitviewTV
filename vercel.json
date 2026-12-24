@@ -1,1 +1,11 @@
-{"framework":null,"buildCommand":null,"outputDirectory":"."}
+{
+  "framework": null,
+  "buildCommand": null,
+  "outputDirectory": ".",
+  "rewrites": [
+    {
+      "source": "/live-tv",
+      "destination": "/index.html"
+    }
+  ]
+}
