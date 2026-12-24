@@ -4,12 +4,12 @@ const root=document.documentElement, choices=['auto','mobile','desktop','tv'], s
 const ua=navigator.userAgent||'';
 const tv=/smart[- ]?tv|google ?tv|android tv|hbbtv|netcast|webos.tv|web0s|tizen|apple ?tv|roku|aft[a-z0-9]+|viera|bravia|vizio|hisense|vidaa|tv safari|fire tv|shield android tv|crkey|xbox|playstation/i.test(ua);
 const phone=/iPhone|iPod|Windows Phone|Android.*Mobile/i.test(ua);
-const mq=window.matchMedia('(min-width: 1024px)');
-let preference='auto', mode='';
+const mq=window.matchMedia('(min-width: 1024px)'), landscape=window.matchMedia('(min-width: 850px) and (orientation: landscape)');
+let preference='auto', mode='', accountAnchor=null;
 try{const saved=localStorage.getItem(storageKey);if(choices.includes(saved))preference=saved}catch{}
 try{const q=new URLSearchParams(location.search).get('layout');if(choices.includes(q)){preference=q;localStorage.setItem(storageKey,q)}}catch{}
-function apply(){mode=preference!=='auto'?preference:tv?'tv':phone||!mq.matches?'mobile':'desktop';root.dataset.orbitLayout=mode;const picker=document.getElementById('orbitLayoutPicker');if(picker)picker.value=preference;const note=document.getElementById('orbitLayoutNote');if(note)note.textContent='Current: '+({mobile:'Mobile',desktop:'Desktop',tv:'TV'}[mode]);}
-apply();if(mq.addEventListener)mq.addEventListener('change',apply);else if(mq.addListener)mq.addListener(apply);
+function apply(){mode=preference!=='auto'?preference:tv?'tv':landscape.matches||(!phone&&mq.matches)?'desktop':'mobile';root.dataset.orbitLayout=mode;const account=document.querySelector('.orbit-account-entry'), target=document.getElementById('orbitWideAccount');if(account&&target){if(!accountAnchor){accountAnchor=document.createComment('Orbit account position');account.before(accountAnchor)}if(mode!=='mobile'&&landscape.matches){if(account.parentNode!==target)target.append(account)}else if(accountAnchor.parentNode&&account.parentNode!==accountAnchor.parentNode){accountAnchor.after(account)}}const picker=document.getElementById('orbitLayoutPicker');if(picker)picker.value=preference;const note=document.getElementById('orbitLayoutNote');if(note)note.textContent='Current: '+({mobile:'Mobile',desktop:'Desktop',tv:'TV'}[mode]);}
+apply();if(mq.addEventListener)mq.addEventListener('change',apply);else if(mq.addListener)mq.addListener(apply);if(landscape.addEventListener)landscape.addEventListener('change',apply);else if(landscape.addListener)landscape.addListener(apply);
 const artwork={'Home':'menu_home.jpg','Live TV':'menu_live_tv.jpg','Movies':'menu_movies.jpg','TV Shows':'menu_tv_shows.jpg','TV Guide':'menu_tv_guide.jpg','Favorites':'menu_favorites.jpg','Watchlist':'menu_watchlist.jpg','Settings':'menu_settings.jpg'};
 function initialize(){
  const source=document.getElementById('orbitFloatingNav'),main=document.querySelector('main');if(!source||!main)return;
