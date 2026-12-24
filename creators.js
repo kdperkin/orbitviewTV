@@ -34,6 +34,19 @@
   $('close-player').addEventListener('click',()=>$('player-dialog').close());
   $('player-dialog').addEventListener('close',clearPlayer);
   $('player-dialog').addEventListener('click',e=>{if(e.target===$('player-dialog'))$('player-dialog').close()});
+  const favKey='orbitview-creator-favs';
+  const creatorKey=item=>JSON.stringify([item.platform,String(item.id)]);
+  function savedCreators(){try{const a=JSON.parse(localStorage.getItem(favKey)||'[]');return Array.isArray(a)?a.filter(x=>x&&x.id&&official(x)):[];}catch{return [];}}
+  const savedSection=node('section',undefined,'content');savedSection.id='saved-creators';
+  const savedHead=node('div',undefined,'section-head'),savedGrid=node('div',undefined,'cards'),savedStatus=node('p','Star any creator to save it here.','status');
+  savedHead.append(node('h2','★ Favorite Creators'));
+  savedSection.append(savedHead,savedStatus,savedGrid);$('discovery').before(savedSection);
+  const navLink=node('a','★ Favorites');navLink.href='/#favorites';document.querySelector('header nav').append(navLink);
+  const starStyle=node('style');starStyle.textContent='.creator-star{min-height:44px;padding:8px 12px;color:#efff38!important;border:1px solid #efff3866!important;cursor:pointer}.creator-star[aria-pressed=true]{background:#d4ef0022!important;border-color:#efff38!important}.card-actions{flex-wrap:wrap}.card-actions .creator-star{flex:1 1 auto}';document.head.append(starStyle);
+  function syncStars(){const keys=new Set(savedCreators().map(creatorKey));document.querySelectorAll('button[data-creator-favorite]').forEach(b=>{const on=keys.has(b.dataset.creatorFavorite);b.setAttribute('aria-pressed',String(on));b.textContent=on?'★ Saved':'☆ Save';b.title=on?'Remove from favorites':'Add to favorites';});}
+  function drawSaved(){const list=savedCreators();draw(savedGrid,list);savedStatus.textContent=list.length?list.length+' saved creator'+(list.length===1?'':'s'):'Star any creator to save it here.';syncStars();}
+  function toggleCreator(item){const key=creatorKey(item),list=savedCreators(),on=list.some(x=>creatorKey(x)===key);const next=on?list.filter(x=>creatorKey(x)!==key):[...list,{id:item.id,platform:item.platform,type:item.type,name:item.name,creator:item.creator,description:item.description,category:item.category,thumbnail:item.thumbnail,published:item.published,url:item.url,officialUrl:official(item)}];try{localStorage.setItem(favKey,JSON.stringify(next));}catch{ $('status').textContent='Unable to save favorites on this device.';return;}drawSaved();}
+  window.addEventListener('storage',e=>{if(e.key===favKey||e.key===null)drawSaved();});
   function card(item){
     const url=official(item);if(!url)return null;
     const c=node('article',undefined,'card'),thumb=node('div',undefined,'thumb');
@@ -50,6 +63,7 @@
     const actions=node('div',undefined,'card-actions');
     if(embed(item)){const b=node('button','▶ Watch');b.type='button';b.addEventListener('click',()=>openPlayer(item));actions.append(b);}
     actions.append(link(url,item.platform==='Orbit Originals'?'View channel ↗':'Open '+item.platform+' ↗'));
+    const star=node('button','☆ Save','creator-star');star.type='button';star.dataset.creatorFavorite=creatorKey(item);star.setAttribute('aria-label','Favorite '+item.name);const on=savedCreators().some(x=>creatorKey(x)===creatorKey(item));star.setAttribute('aria-pressed',String(on));star.textContent=on?'★ Saved':'☆ Save';star.addEventListener('click',()=>toggleCreator(item));actions.append(star);
     body.append(actions);c.append(thumb,body);return c;
   }
   function draw(target,items){target.replaceChildren();for(const item of items){const c=card(item);if(c)target.append(c);}}
@@ -92,6 +106,7 @@
   $('search-form').addEventListener('submit',e=>{e.preventDefault();load();$('discovery').scrollIntoView({behavior:'smooth',block:'start'});});
   async function start(){
     try{const r=await fetch('/creator-catalog.json');if(!r.ok)throw Error('Directory unavailable');catalog=await r.json();}catch{}
+    drawSaved();if(location.hash==='#saved-creators')savedSection.scrollIntoView();
     const saved=originals();draw($('originals-results'),saved);$('originals-empty').hidden=!!saved.length;load();
   }
   start();
