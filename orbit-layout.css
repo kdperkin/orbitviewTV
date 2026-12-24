@@ -12,7 +12,7 @@
 .orbit-wide-nav .orbit-wide-link:focus-visible{outline:3px solid #efff38;outline-offset:2px}
 .orbit-wide-nav img.orbit-desktop-art{display:none;width:100%;height:auto;object-fit:contain}
 html.orbit-layout-ready[data-orbit-layout="desktop"] .orbit-layout-rail,html.orbit-layout-ready[data-orbit-layout="tv"] .orbit-layout-rail{display:block!important;pointer-events:auto!important;min-width:0;align-self:start}
-html.orbit-layout-ready[data-orbit-layout="desktop"] #orbitRemoteDock,html.orbit-layout-ready[data-orbit-layout="tv"] #orbitRemoteDock{display:none!important}
+/* Original floating neon remote remains available alongside the widescreen navigation. */
 html[data-orbit-layout="desktop"] body,html[data-orbit-layout="tv"] body{padding-bottom:12px!important}
 html[data-orbit-layout="desktop"] .orbit-wide-nav .has-art{padding:0;border:0;background:none;box-shadow:none;min-height:0}
 html[data-orbit-layout="desktop"] .orbit-wide-nav .has-art img.orbit-desktop-art{display:block}
@@ -158,7 +158,7 @@ html[data-orbit-page="home"][data-orbit-layout]:not([data-orbit-layout="mobile"]
 
 /* Dedicated Live TV workspace: shared stream engine, separate URL. */
 #orbitLiveIntro,#orbitHomeLiveLink{display:none}
-html[data-orbit-screen="home"] #orbitChannelFilters,html[data-orbit-screen="home"] #count,html[data-orbit-screen="home"] #browse,html[data-orbit-screen="home"] #guide,html[data-orbit-screen="home"] #orbitChannelPages{display:none!important}
+
 html[data-orbit-screen="home"] #orbitHomeLiveLink{display:block;margin:8px 0 14px}
 #orbitHomeLiveLink a{display:flex;align-items:center;justify-content:center;min-height:44px;padding:10px 14px;border:1px solid #efff38;border-radius:9px;color:#efff38;text-decoration:none;font-weight:800;background:linear-gradient(135deg,#311455,#120923);box-shadow:0 0 12px #a52fff55}
 html[data-orbit-live="true"] #orbitLiveIntro{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin:8px 0 14px;padding:14px;border:1px solid #8240bc;border-radius:12px;background:linear-gradient(135deg,#27134b,#11091f)}
@@ -181,3 +181,35 @@ html[data-orbit-live="true"][data-orbit-layout]:not([data-orbit-layout="mobile"]
 html[data-orbit-live="true"][data-orbit-layout]:not([data-orbit-layout="mobile"]) #orbitChannelPages{order:3}
 html[data-orbit-live="true"][data-orbit-layout]:not([data-orbit-layout="mobile"]) #orbitTopBrand img{max-height:20vh}
 }
+
+/* Restore the homepage guide at the bottom and retain the original floating remote. */
+#orbitHomeGuideHeading{display:none}
+html[data-orbit-screen="home"] #orbitHomeGuideHeading{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;margin:20px 0 10px;padding:16px 12px;border:1px solid #8740cf;border-radius:12px;background:linear-gradient(135deg,#261149,#10071e);scroll-margin-top:12px}
+#orbitHomeGuideHeading h2{font-size:clamp(22px,2.4vw,32px);margin:2px 0 6px;color:#fff}
+#orbitHomeGuideHeading p{margin:0;font-size:14px;color:#cfc0e8}
+#orbitHomeGuideHeading .orbit-live-kicker{font-size:10px;letter-spacing:.11em;color:#efff38;font-weight:800}
+.orbit-home-guide-tabs{display:flex;flex-wrap:wrap;gap:7px}
+.orbit-home-guide-tabs button{min-height:44px;padding:9px 12px;border:1px solid #a768ed;background:#24103c;color:#fff;border-radius:8px}
+.orbit-home-guide-tabs button[aria-pressed="true"]{background:#551b90;border-color:#efff38;color:#efff38}
+html[data-orbit-screen="home"] body>.right>h2,html[data-orbit-screen="home"] body>.right>.orbit-guide-intro,html[data-orbit-screen="home"] body>.right>.guide-tabs,html[data-orbit-screen="home"] #liveGuideRows,html[data-orbit-screen="home"] #fullGuide{display:none!important}
+html[data-orbit-screen="home"] #orbitChannelFilters{margin:8px 0}
+html[data-orbit-screen="home"] #guide{scroll-margin-top:12px}
+html[data-orbit-screen="home"] #guide h2{margin-top:8px}
+html[data-orbit-screen="home"] #orbitChannelPages{justify-content:space-between;margin-bottom:24px}
+#cards .orbit-watch-channel,#table .orbit-watch-channel{min-height:44px;color:#fff;border:1px solid #ac6af5;background:linear-gradient(135deg,#6324aa,#39135e);border-radius:8px}
+#cards .orbit-save-channel,#table .orbit-save-channel{min-height:44px;color:#efff38;border:1px solid #9a8849;background:#1f1234;border-radius:8px}
+#cards .orbit-save-channel[aria-pressed="true"],#table .orbit-save-channel[aria-pressed="true"]{color:#efff38;border-color:#efff38;background:#413420}
+#table th:first-child button{display:block;width:100%;margin:7px 0 0;padding:7px 5px;font-size:12px}
+html.orbit-layout-ready[data-orbit-layout="desktop"] body,html.orbit-layout-ready[data-orbit-layout="tv"] body{padding-bottom:calc(82px + env(safe-area-inset-bottom))!important}
+@media(min-width:850px) and (orientation:landscape){
+html[data-orbit-screen="home"][data-orbit-layout]:not([data-orbit-layout="mobile"]) #orbitHomeGuideHeading{order:10}
+html[data-orbit-screen="home"][data-orbit-layout]:not([data-orbit-layout="mobile"]) #orbitChannelFilters{order:11}
+html[data-orbit-screen="home"][data-orbit-layout]:not([data-orbit-layout="mobile"]) #count{order:12}
+html[data-orbit-screen="home"][data-orbit-layout]:not([data-orbit-layout="mobile"]) #browse,html[data-orbit-screen="home"][data-orbit-layout]:not([data-orbit-layout="mobile"]) #guide{order:13}
+html[data-orbit-screen="home"][data-orbit-layout]:not([data-orbit-layout="mobile"]) #orbitChannelPages{order:14}
+html[data-orbit-screen="home"][data-orbit-layout]:not([data-orbit-layout="mobile"]) body>.right{max-height:none}
+}
+@media(max-width:849px),(orientation:portrait){
+html[data-orbit-screen="home"] body>.right{display:none!important}
+}
+html[data-orbit-screen="home"][data-orbit-layout="mobile"] body>.right{display:none!important}
