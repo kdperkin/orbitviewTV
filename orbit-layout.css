@@ -213,3 +213,8 @@ html[data-orbit-screen="home"][data-orbit-layout]:not([data-orbit-layout="mobile
 html[data-orbit-screen="home"] body>.right{display:none!important}
 }
 html[data-orbit-screen="home"][data-orbit-layout="mobile"] body>.right{display:none!important}
+
+/* Raised mobile remote clearance: keep the original control above the browser toolbar. */
+html[data-orbit-layout="mobile"] #orbitRemoteDock{bottom:32px!important;bottom:calc(32px + env(safe-area-inset-bottom, 0px))!important}
+html[data-orbit-layout="mobile"] #orbitRemoteDock #orbitFloatingNav{max-height:calc(100vh - 135px);max-height:calc(100dvh - 135px - env(safe-area-inset-bottom, 0px));overflow:auto}
+html[data-orbit-layout="mobile"] body{padding-bottom:calc(106px + env(safe-area-inset-bottom, 0px))!important}
