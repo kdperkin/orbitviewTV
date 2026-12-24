@@ -8,6 +8,7 @@
   function https(value){try{const u=new URL(value,location.origin);return u.protocol==='https:'?u.href:null;}catch{return null;}}
   function official(item){
     const p=item.platform,id=String(item.id||'');
+    if(id===item.officialUrl){try{const u=new URL(id),hosts={YouTube:['www.youtube.com','youtube.com','youtu.be'],Twitch:['www.twitch.tv','twitch.tv','clips.twitch.tv'],Kick:['kick.com','www.kick.com'],TikTok:['www.tiktok.com','tiktok.com','vm.tiktok.com','vt.tiktok.com']};if(u.protocol==='https:'&&!u.username&&!u.password&&!u.port&&hosts[p]?.includes(u.hostname))return u.href}catch{}}
     if(p==='YouTube'&&item.type==='video'&&/^[\w-]{11}$/.test(id))return 'https://www.youtube.com/watch?v='+id;
     if(p==='YouTube'&&/^UC[\w-]{22}$/.test(id))return 'https://www.youtube.com/channel/'+id;
     if(p==='Twitch'&&/^[\w-]{2,64}$/.test(id))return 'https://www.twitch.tv/'+id;
@@ -36,7 +37,7 @@
   $('player-dialog').addEventListener('click',e=>{if(e.target===$('player-dialog'))$('player-dialog').close()});
   const favKey='orbitview-creator-favs';
   const creatorKey=item=>JSON.stringify([item.platform,String(item.id)]);
-  function savedCreators(){try{const a=JSON.parse(localStorage.getItem(favKey)||'[]');return Array.isArray(a)?a.filter(x=>x&&x.id&&official(x)):[];}catch{return [];}}
+  function savedCreators(){const cloud=window.OrbitAccount;if(cloud?.user)return cloud.getItems('creator').filter(x=>x&&x.id&&official(x));try{const a=JSON.parse(localStorage.getItem(favKey)||'[]');return Array.isArray(a)?a.filter(x=>x&&x.id&&official(x)):[];}catch{return [];}}
   const savedSection=node('section',undefined,'content');savedSection.id='saved-creators';
   const savedHead=node('div',undefined,'section-head'),savedGrid=node('div',undefined,'cards'),savedStatus=node('p','Star any creator to save it here.','status');
   savedHead.append(node('h2','★ Favorite Creators'));
@@ -45,8 +46,8 @@
   const starStyle=node('style');starStyle.textContent='.creator-star{min-height:44px;padding:8px 12px;color:#efff38!important;border:1px solid #efff3866!important;cursor:pointer}.creator-star[aria-pressed=true]{background:#d4ef0022!important;border-color:#efff38!important}.card-actions{flex-wrap:wrap}.card-actions .creator-star{flex:1 1 auto}';document.head.append(starStyle);
   function syncStars(){const keys=new Set(savedCreators().map(creatorKey));document.querySelectorAll('button[data-creator-favorite]').forEach(b=>{const on=keys.has(b.dataset.creatorFavorite);b.setAttribute('aria-pressed',String(on));b.textContent=on?'★ Saved':'☆ Save';b.title=on?'Remove from favorites':'Add to favorites';});}
   function drawSaved(){const list=savedCreators();draw(savedGrid,list);savedStatus.textContent=list.length?list.length+' saved creator'+(list.length===1?'':'s'):'Star any creator to save it here.';syncStars();}
-  function toggleCreator(item){const key=creatorKey(item),list=savedCreators(),on=list.some(x=>creatorKey(x)===key);const next=on?list.filter(x=>creatorKey(x)!==key):[...list,{id:item.id,platform:item.platform,type:item.type,name:item.name,creator:item.creator,description:item.description,category:item.category,thumbnail:item.thumbnail,published:item.published,url:item.url,officialUrl:official(item)}];try{localStorage.setItem(favKey,JSON.stringify(next));}catch{ $('status').textContent='Unable to save favorites on this device.';return;}drawSaved();}
-  window.addEventListener('storage',e=>{if(e.key===favKey||e.key===null)drawSaved();});
+  async function toggleCreator(item){const key=creatorKey(item),list=savedCreators(),on=list.some(x=>creatorKey(x)===key);const cloud=window.OrbitAccount;if(cloud?.user){try{await cloud.set('creator',{...item,officialUrl:official(item)},!on)}catch(e){$('status').textContent=e.message}return;}const next=on?list.filter(x=>creatorKey(x)!==key):[...list,{id:item.id,platform:item.platform,type:item.type,name:item.name,creator:item.creator,description:item.description,category:item.category,thumbnail:item.thumbnail,published:item.published,url:item.url,officialUrl:official(item)}];try{localStorage.setItem(favKey,JSON.stringify(next));}catch{ $('status').textContent='Unable to save favorites on this device.';return;}drawSaved();}
+  window.addEventListener('storage',e=>{if(e.key===favKey||e.key===null)drawSaved();});window.OrbitAccount?.subscribe(drawSaved);
   function card(item){
     const url=official(item);if(!url)return null;
     const c=node('article',undefined,'card'),thumb=node('div',undefined,'thumb');
