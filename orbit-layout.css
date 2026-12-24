@@ -155,3 +155,29 @@ html[data-orbit-page="home"][data-orbit-layout]:not([data-orbit-layout="mobile"]
 html[data-orbit-page="home"][data-orbit-layout]:not([data-orbit-layout="mobile"]) .featured,.orbit-live-shelf{grid-template-columns:repeat(3,minmax(0,1fr))!important}
 html[data-orbit-page="home"][data-orbit-layout]:not([data-orbit-layout="mobile"]) #reservedNavSpace{margin-top:8px}
 }
+
+/* Dedicated Live TV workspace: shared stream engine, separate URL. */
+#orbitLiveIntro,#orbitHomeLiveLink{display:none}
+html[data-orbit-screen="home"] #orbitChannelFilters,html[data-orbit-screen="home"] #count,html[data-orbit-screen="home"] #browse,html[data-orbit-screen="home"] #guide,html[data-orbit-screen="home"] #orbitChannelPages{display:none!important}
+html[data-orbit-screen="home"] #orbitHomeLiveLink{display:block;margin:8px 0 14px}
+#orbitHomeLiveLink a{display:flex;align-items:center;justify-content:center;min-height:44px;padding:10px 14px;border:1px solid #efff38;border-radius:9px;color:#efff38;text-decoration:none;font-weight:800;background:linear-gradient(135deg,#311455,#120923);box-shadow:0 0 12px #a52fff55}
+html[data-orbit-live="true"] #orbitLiveIntro{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin:8px 0 14px;padding:14px;border:1px solid #8240bc;border-radius:12px;background:linear-gradient(135deg,#27134b,#11091f)}
+#orbitLiveIntro h1{margin:0;color:#fff;font-size:clamp(25px,3vw,40px)}
+#orbitLiveIntro p{margin:4px 0;color:#d9c7f4;font-size:14px}
+#orbitLiveIntro .orbit-live-kicker{font-size:11px;color:#efff38;letter-spacing:.12em;font-weight:800}
+.orbit-live-actions{display:flex;gap:8px;flex-wrap:wrap}
+.orbit-live-actions button{min-height:44px;padding:9px 14px;color:#efff38;background:#281242;border:1px solid #9e48e5;border-radius:9px}
+html[data-orbit-live="true"] #brandSlideshow,html[data-orbit-live="true"] main>.categories,html[data-orbit-live="true"] #orbitFeaturedHeading,html[data-orbit-live="true"] main>.featured,html[data-orbit-live="true"] #orbitLiveShelf,html[data-orbit-live="true"] #orbitHomeLiveLink,html[data-orbit-live="true"] .footer-game{display:none!important}
+html[data-orbit-live="true"] #orbitChannelFilters{margin-top:14px}
+html[data-orbit-live="true"] #guide{scroll-margin-top:12px}
+html[data-orbit-live="true"] .guide{max-width:100%;overflow:auto}
+html[data-orbit-live="true"] #orbitChannelPages{justify-content:space-between}
+@media(min-width:850px) and (orientation:landscape){
+html[data-orbit-screen="home"][data-orbit-layout]:not([data-orbit-layout="mobile"]) #orbitHomeLiveLink{order:4}
+html[data-orbit-live="true"][data-orbit-layout]:not([data-orbit-layout="mobile"]) #orbitLiveIntro{order:-12}
+html[data-orbit-live="true"][data-orbit-layout]:not([data-orbit-layout="mobile"]) #orbitChannelFilters{order:0}
+html[data-orbit-live="true"][data-orbit-layout]:not([data-orbit-layout="mobile"]) #count{order:1}
+html[data-orbit-live="true"][data-orbit-layout]:not([data-orbit-layout="mobile"]) #browse,html[data-orbit-live="true"][data-orbit-layout]:not([data-orbit-layout="mobile"]) #guide{order:2}
+html[data-orbit-live="true"][data-orbit-layout]:not([data-orbit-layout="mobile"]) #orbitChannelPages{order:3}
+html[data-orbit-live="true"][data-orbit-layout]:not([data-orbit-layout="mobile"]) #orbitTopBrand img{max-height:20vh}
+}
