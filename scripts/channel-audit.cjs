@@ -101,12 +101,12 @@ async function audit(){
    }
    // A second real playback test after a cooling-off period. Only exact HTTP 404/410
    // responses are eligible for quarantine. Timeouts, geo, CORS and 403 remain inconclusive.
-   const candidates=result.channels.filter(c=>c.worker===workerId&&c.checks.some(s=>s.status==='not-found')&&!c.checks.some(s=>s.status==='played'));
-   if(candidates.length&&!smoke)await sleep(300000);
+   const candidates=result.channels.filter(c=>c.worker===workerId&&c.checks.some(s=>['not-found','inconclusive'].includes(s.status)));
+   if(candidates.length&&!smoke)await sleep(900000);
    const byId=new Map(all.map(c=>[c.id,c]));
    for(const row of smoke?[]:candidates){
      const c=byId.get(row.id);
-     for(const check of row.checks.filter(s=>s.status==='not-found')){
+     for(const check of row.checks.filter(s=>['not-found','inconclusive'].includes(s.status))){
        const source=c.sources.find(s=>s.key===check.key);
        if(source)check.recheck=await probe(c,source);
      }
@@ -128,7 +128,7 @@ function merge(){
      seen.add(row.id);const expected=new Set(c.sources.map(s=>s.key));if(expected.size!==row.checks.length||row.expected!==expected.size||row.checks.some(s=>!expected.delete(s.key)))throw Error('Missing or duplicate source results');
      stats.eligibleSources+=row.checks.length;stats.checkedSources+=row.checks.filter(s=>s.status!=='skipped').length;
      if(!row.checks.length){stats.noEligibleSources++;continue}
-     if(row.checks.some(s=>s.status==='played')){stats.playedChannels++;continue}
+     if(row.checks.some(s=>s.status==='played'||s.recheck?.status==='played')){stats.playedChannels++;continue}
      const dead=row.checks.filter(s=>s.status==='not-found'&&[404,410].includes(s.http)&&s.recheck?.status==='not-found'&&[404,410].includes(s.recheck.http)&&s.recheck.key===s.key);
      // Quarantine only when every eligible source for the channel has hard-failed twice.
      if(dead.length===row.checks.length){stats.failedChannels++;for(const s of dead)quarantine.add(s.key)}
