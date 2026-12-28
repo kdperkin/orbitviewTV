@@ -6,6 +6,14 @@
     {
       "source": "/live-tv",
       "destination": "/index.html"
+    },
+    {
+      "source": "/m3u-checker",
+      "destination": "/m3u-checker.html"
+    },
+    {
+      "source": "/admin",
+      "destination": "/admin.html"
     }
   ]
 }
