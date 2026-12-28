@@ -190,6 +190,34 @@ grant execute on function public.orbit_checker_reap(),public.orbit_checker_conte
  public.orbit_checker_start(uuid,uuid,text,uuid,text,text,boolean),public.orbit_checker_read(uuid,uuid,uuid,boolean),
  public.orbit_checker_save(uuid,uuid,uuid,text),public.orbit_checker_claim(),public.orbit_checker_finish(uuid,uuid,jsonb,jsonb,boolean),
  public.orbit_checker_admin_summary() to service_role;
+-- Server-only payment event ledger: the operator or a future verified webhook may grant exactly 20 credits once per event.
+create table public.orbit_checker_credit_grants (
+ event_id text primary key check (length(event_id) between 1 and 200),
+ user_id uuid not null references auth.users(id) on delete cascade,
+ credits integer not null default 20 check (credits=20),
+ created_at timestamptz not null default now()
+);
+alter table public.orbit_checker_credit_grants enable row level security;
+revoke all on public.orbit_checker_credit_grants from public,anon,authenticated;
+grant select,insert on public.orbit_checker_credit_grants to service_role;
+grant select on public.orbit_admins to service_role;
+grant select,insert,update on public.saved_items to service_role;
+create function public.orbit_checker_grant_pack(p_user uuid,p_event text) returns jsonb language plpgsql security invoker set search_path='' as $
+declare new_event text; left_count integer;
+begin
+ perform pg_advisory_xact_lock(68421701);
+ if p_user is null or p_event is null or length(p_event) not between 1 and 200 then return jsonb_build_object('error','Invalid verified payment event.');end if;
+ insert into public.orbit_checker_credit_grants(event_id,user_id) values(p_event,p_user) on conflict do nothing returning event_id into new_event;
+ if new_event is null then
+  if not exists(select 1 from public.orbit_checker_credit_grants where event_id=p_event and user_id=p_user) then return jsonb_build_object('error','Payment event already belongs to another account.');end if;
+  return jsonb_build_object('granted',false,'duplicate',true);
+ end if;
+ insert into public.orbit_checker_entitlements(user_id,paid_access,remaining) values(p_user,true,20)
+ on conflict(user_id) do update set paid_access=true,remaining=public.orbit_checker_entitlements.remaining+20,updated_at=now() returning remaining into left_count;
+ return jsonb_build_object('granted',true,'remaining',left_count);
+end $;
+revoke execute on function public.orbit_checker_grant_pack(uuid,text) from public,anon,authenticated;
+grant execute on function public.orbit_checker_grant_pack(uuid,text) to service_role;
 commit;
 -- Paid access is granted only by the operator or a future verified payment webhook.
 -- Do not let customers write their own entitlement records. Price, billing cadence, and payment provider are not yet configured.
