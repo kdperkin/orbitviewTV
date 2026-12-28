@@ -1,7 +1,7 @@
 'use strict';
 // One-off channel quality audit. Uses only the public OrbitView catalog and real player.
 // Run: node scripts/channel-audit.cjs snapshot | audit | merge
-const fs=require('node:fs'), crypto=require('node:crypto'), dns=require('node:dns').promises, net=require('node:net');
+const fs=require('node:fs'), crypto=require('node:crypto'), dns=require('node:dns').promises, net=require('node:net'), http=require('node:http');
 const base='https://orbitview-tv.vercel.app', hash=s=>crypto.createHash('sha256').update(s).digest('hex');
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const read=p=>JSON.parse(fs.readFileSync(p,'utf8'));
@@ -21,6 +21,23 @@ async function allowed(url){
  if(!hosts.has(h))hosts.set(h,Promise.race([dns.lookup(h,{all:true,family:4}).then(a=>a.length>0&&a.every(x=>safeIP(x.address)),()=>false),sleep(2500).then(()=>false)]));
  return hosts.get(h);
 }
+
+// Isolate the browser's HTTPS requests from private network addresses, including redirects.
+async function startPublicProxy(){
+ const server=http.createServer((req,res)=>{res.writeHead(403);res.end()});
+ server.on('connect',async(req,client,head)=>{
+   client.on('error',()=>{});let upstream;
+   try{
+     const u=new URL('https://'+req.url);if(!publicURL(u.href)||u.pathname!=='/'||u.search||u.hash)throw Error('restricted target');
+     const ips=await Promise.race([dns.lookup(u.hostname,{all:true,family:4}),sleep(2500).then(()=>[])]);
+     if(!ips.length||!ips.every(x=>safeIP(x.address)))throw Error('restricted address');
+     upstream=net.connect({host:ips[0].address,port:443},()=>{client.write('HTTP/1.1 200 Connection Established\r\n\r\n');if(head.length)upstream.write(head);client.pipe(upstream);upstream.pipe(client)});
+     upstream.on('error',()=>client.destroy());upstream.on('close',()=>client.destroy());client.on('close',()=>upstream.destroy());upstream.setTimeout(30000,()=>upstream.destroy());
+   }catch{client.end('HTTP/1.1 403 Forbidden\r\n\r\n')}
+ });
+ await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));return server;
+}
+
 async function snapshot(){
  const r=await fetch(base+'/api/catalog',{signal:AbortSignal.timeout(60000)});if(!r.ok)throw Error('Catalog '+r.status);
  const d=await r.json();if(!Array.isArray(d.channels)||d.channels.length<1000)throw Error('Unexpectedly small catalog: refuse incomplete audit');
@@ -32,8 +49,8 @@ async function snapshot(){
 async function audit(){
  const {chromium}=require('playwright');const data=read('audit-snapshot.json'),shard=Number(process.env.SHARD||0),total=Number(process.env.SHARDS||12);
  if(!Number.isInteger(shard)||shard<0||shard>=total)throw Error('Invalid shard');
- const all=data.rows.filter(c=>parseInt(hash(c.id).slice(0,8),16)%total===shard);
- const browser=await chromium.launch({headless:true, args:['--autoplay-policy=no-user-gesture-required','--disable-background-timer-throttling','--disable-backgrounding-occluded-windows']});
+ const smoke=process.env.AUDIT_SMOKE==='1';const all=smoke?data.rows.filter(c=>c.sources.some(s=>s.url)&&/abc news live|cbs news|nbc news now|dw english/i.test(c.name)).slice(0,4):data.rows.filter(c=>parseInt(hash(c.id).slice(0,8),16)%total===shard);if(smoke&&!all.length)throw Error('No smoke test channels');
+ const proxy=await startPublicProxy();let browser;try{browser=await chromium.launch({headless:true,proxy:{server:'http://127.0.0.1:'+proxy.address().port},args:['--proxy-bypass-list=<-loopback>','--disable-quic','--disable-background-networking','--autoplay-policy=no-user-gesture-required','--disable-background-timer-throttling','--disable-backgrounding-occluded-windows']})}catch(e){proxy.close();throw e}
  const result={snapshot:data.created,shard,total,expected:all.length,complete:false,channels:[]};
  const output='audit-result-'+shard+'.json';let cursor=0,done=0;
  async function worker(workerId){
@@ -75,7 +92,7 @@ async function audit(){
  }
  try{
    const control=await probe({id:'control',name:'Synthetic playback control',group:'Test'}, {key:'control',url:base+'/__audit-control.mp4'},true);
-   if(control.status!=='played')throw Error('Playback control failed; no stream failures will be trusted.');
+   if(control.status!=='played')throw Error('Playback control failed; no stream failures will be trusted.');console.log('Synthetic video playback control passed for worker '+workerId);
    while(cursor<all.length){
      const c=all[cursor++],checks=[];
      for(const s of c.sources)checks.push(await probe(c,s));
@@ -85,9 +102,9 @@ async function audit(){
    // A second real playback test after a cooling-off period. Only exact HTTP 404/410
    // responses are eligible for quarantine. Timeouts, geo, CORS and 403 remain inconclusive.
    const candidates=result.channels.filter(c=>c.worker===workerId&&c.checks.some(s=>s.status==='not-found')&&!c.checks.some(s=>s.status==='played'));
-   if(candidates.length)await sleep(300000);
+   if(candidates.length&&!smoke)await sleep(300000);
    const byId=new Map(all.map(c=>[c.id,c]));
-   for(const row of candidates){
+   for(const row of smoke?[]:candidates){
      const c=byId.get(row.id);
      for(const check of row.checks.filter(s=>s.status==='not-found')){
        const source=c.sources.find(s=>s.key===check.key);
@@ -97,7 +114,7 @@ async function audit(){
    }
  }finally{await context.close()}
  }
- try{const workers=await Promise.allSettled([worker(0),worker(1)]);if(workers.some(w=>w.status==='rejected'))throw Error(workers.filter(w=>w.status==='rejected').map(w=>String(w.reason)).join('; '));result.complete=result.channels.length===all.length; if(!result.complete)throw Error('Incomplete shard');}finally{write(output,result);await browser.close()}
+ try{const workers=await Promise.allSettled([worker(0),worker(1)]);if(workers.some(w=>w.status==='rejected'))throw Error(workers.filter(w=>w.status==='rejected').map(w=>String(w.reason)).join('; '));result.complete=result.channels.length===all.length; if(!result.complete)throw Error('Incomplete shard');if(smoke){const passed=result.channels.filter(c=>c.checks.some(x=>x.status==='played')).length;console.log('Live smoke test: '+passed+'/'+all.length+' channels played');if(!passed)throw Error('No real live smoke test channel played; stop before full audit')}}finally{write(output,result);await browser.close();proxy.close()}
 }
 function merge(){
  const snap=read('audit-snapshot.json'),total=Number(process.env.SHARDS||12),seen=new Set(),quarantine=new Set(),stats={channels:snap.rows.length,rawSources:snap.rawSources,eligibleSources:0,checkedSources:0,playedChannels:0,failedChannels:0,inconclusiveChannels:0,noEligibleSources:0,confirmedDeadSources:0,complete:false};
