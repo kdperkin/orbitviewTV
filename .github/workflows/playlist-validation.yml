@@ -1,0 +1,112 @@
+name: OrbitView playlist validation
+on:
+  workflow_dispatch:
+    inputs:
+      source_kind:
+        description: Public URLs or pasted M3U text
+        type: choice
+        options: [urls, playlist_text]
+        required: true
+      source_input:
+        description: Public GitHub repository / playlist URL, or M3U content
+        type: string
+        required: true
+      rights_attested:
+        description: I have distribution rights; these are public sources without secrets
+        type: boolean
+        required: true
+        default: false
+  push:
+    branches: [main]
+    paths: ['validation/intake.json', '.github/workflows/playlist-validation.yml']
+permissions:
+  contents: read
+concurrency:
+  group: orbitview-playlist-validation
+  cancel-in-progress: false
+env:
+  SHARDS: '4'
+jobs:
+  selftest:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - run: node scripts/playlist-validation.cjs selftest
+  prepare:
+    needs: selftest
+    if: github.event_name == 'workflow_dispatch' || startsWith(github.event.head_commit.message, 'Queue OrbitView validation ')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Scan and deduplicate public playlist data
+        env:
+          INTAKE_JSON: ${{ github.event_name == 'workflow_dispatch' && toJSON(inputs) || '' }}
+        run: node scripts/playlist-validation.cjs prepare
+      - uses: actions/upload-artifact@v4
+        with:
+          name: validation-snapshot
+          path: audit-snapshot.json
+          retention-days: 14
+  playback:
+    needs: prepare
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        shard: [0,1,2,3]
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: validation-snapshot
+      - name: Install browser
+        run: |
+          npm install --no-save --ignore-scripts playwright@1.58.2
+          npx playwright install --with-deps chromium
+      - name: Decode trusted local control video
+        run: base64 --decode scripts/audit-control.mp4.b64 > audit-control.mp4
+      - name: Test actual OrbitView player
+        env:
+          SHARD: ${{ matrix.shard }}
+        run: node scripts/channel-audit.cjs audit
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: validation-result-${{ matrix.shard }}
+          path: audit-result-${{ matrix.shard }}.json
+          if-no-files-found: warn
+          retention-days: 14
+  summarize:
+    needs: playback
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: validation-snapshot
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: validation-result-*
+          merge-multiple: true
+      - run: node scripts/playlist-validation.cjs merge
+      - uses: actions/upload-artifact@v4
+        with:
+          name: validation-review
+          path: |
+            validation-summary.json
+            validated-candidates.json
+          retention-days: 14
+      - run: cat validation-summary.json >> "$GITHUB_STEP_SUMMARY"
