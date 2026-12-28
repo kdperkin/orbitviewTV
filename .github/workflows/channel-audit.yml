@@ -1,0 +1,87 @@
+name: OrbitView channel playback audit
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/channel-audit.yml']
+concurrency:
+  group: orbitview-channel-audit
+  cancel-in-progress: false
+permissions:
+  contents: read
+env:
+  SHARDS: '12'
+jobs:
+  snapshot:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1632c8b28ba34ccfcd0cdb5d5c9
+        with:
+          persist-credentials: false
+      - run: node scripts/channel-audit.cjs snapshot
+      - uses: actions/upload-artifact@v4
+        with:
+          name: audit-snapshot
+          path: audit-snapshot.json
+          retention-days: 1
+  playback:
+    needs: snapshot
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    strategy:
+      fail-fast: false
+      max-parallel: 3
+      matrix:
+        shard: [0,1,2,3,4,5,6,7,8,9,10,11]
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1632c8b28ba34ccfcd0cdb5d5c9
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: audit-snapshot
+      - name: Install browser
+        run: |
+          npm install --no-save --ignore-scripts playwright@1.58.2
+          npx playwright install --with-deps chromium
+      - name: Create synthetic playback control
+        run: ffmpeg -hide_banner -loglevel error -f lavfi -i testsrc2=size=320x180:rate=25 -t 5 -c:v libx264 -pix_fmt yuv420p -movflags +faststart audit-control.mp4
+      - name: Audit actual website player
+        env:
+          SHARD: ${{ matrix.shard }}
+        run: node scripts/channel-audit.cjs audit
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: audit-result-${{ matrix.shard }}
+          path: audit-result-${{ matrix.shard }}.json
+          if-no-files-found: warn
+          retention-days: 7
+  summarize:
+    needs: playback
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1632c8b28ba34ccfcd0cdb5d5c9
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: audit-snapshot
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: audit-result-*
+          merge-multiple: true
+      - run: node scripts/channel-audit.cjs merge
+      - uses: actions/upload-artifact@v4
+        with:
+          name: audit-summary
+          path: |
+            audit-summary.json
+            audit-quarantine-candidates.json
+          retention-days: 14
+      - name: Publish audit summary and reviewable source hashes
+        run: |
+          cat audit-summary.json >> "$GITHUB_STEP_SUMMARY"
+          node -e 'const a=require("./audit-quarantine-candidates.json"); for(let i=0;i<a.keys.length;i+=50)console.log("AUDIT_KEYS "+JSON.stringify(a.keys.slice(i,i+50)))'
