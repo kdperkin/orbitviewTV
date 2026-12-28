@@ -16,7 +16,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - uses: actions/checkout@11bd71901bbe5b1632c8b28ba34ccfcd0cdb5d5c9
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           persist-credentials: false
       - run: node scripts/channel-audit.cjs snapshot
@@ -24,7 +24,7 @@ jobs:
         with:
           name: audit-snapshot
           path: audit-snapshot.json
-          retention-days: 1
+          retention-days: 7
   playback:
     needs: snapshot
     runs-on: ubuntu-latest
@@ -35,7 +35,7 @@ jobs:
       matrix:
         shard: [0,1,2,3,4,5,6,7,8,9,10,11]
     steps:
-      - uses: actions/checkout@11bd71901bbe5b1632c8b28ba34ccfcd0cdb5d5c9
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           persist-credentials: false
       - uses: actions/download-artifact@v4
@@ -63,7 +63,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@11bd71901bbe5b1632c8b28ba34ccfcd0cdb5d5c9
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           persist-credentials: false
       - uses: actions/download-artifact@v4
