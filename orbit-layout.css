@@ -218,3 +218,10 @@ html[data-orbit-screen="home"][data-orbit-layout="mobile"] body>.right{display:n
 html[data-orbit-layout="mobile"] #orbitRemoteDock{bottom:32px!important;bottom:calc(32px + env(safe-area-inset-bottom, 0px))!important}
 html[data-orbit-layout="mobile"] #orbitRemoteDock #orbitFloatingNav{max-height:calc(100vh - 135px);max-height:calc(100dvh - 135px - env(safe-area-inset-bottom, 0px));overflow:auto}
 html[data-orbit-layout="mobile"] body{padding-bottom:calc(106px + env(safe-area-inset-bottom, 0px))!important}
+
+/* Customer checker is a separate top-level tab, never an item in the floating remote. */
+#orbitTopBrand .orbit-tools-menu{display:flex;justify-content:center;align-items:center;padding:4px 12px 10px;margin:0 auto;max-width:900px;min-height:44px}
+#orbitTopBrand .orbit-checker-tab{width:auto;max-width:100%;margin:0;display:inline-flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap;min-height:44px;border:1px solid #a768ed;border-radius:9px;padding:8px 15px;background:linear-gradient(145deg,#301454,#170b30);box-shadow:0 0 12px #9c47ed55;color:#efff38;text-decoration:none;font:800 13px/1.2 system-ui,sans-serif;letter-spacing:.035em}
+#orbitTopBrand .orbit-checker-tab svg{width:21px;height:21px;flex:none;filter:drop-shadow(0 0 4px #d7ff0066)}
+#orbitTopBrand .orbit-checker-tab small{border-left:1px solid #a768ed;padding-left:8px;color:#e8d4ff;font:650 10px/1.2 system-ui,sans-serif}
+#orbitTopBrand .orbit-checker-tab:hover,#orbitTopBrand .orbit-checker-tab:focus-visible{border-color:#efff38;outline:2px solid #efff38;outline-offset:2px}
