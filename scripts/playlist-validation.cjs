@@ -67,15 +67,16 @@ async function scanSource(raw,add){
 async function prepare(){
  const input=process.env.INTAKE_JSON?JSON.parse(process.env.INTAKE_JSON):read('validation/intake.json');
  if(input.rights_attested!==true)throw Error('Distribution permission must be attested');
- const live=JSON.parse(await get(base+'/api/catalog',{limit:10*1024*1024}));
- if(!Array.isArray(live.channels)||live.channels.length<1000||live.status?.channels!=='fulfilled'||live.status?.streams!=='fulfilled')throw Error('Live catalog incomplete; cannot deduplicate');
+ const personal=process.env.ORBIT_PERSONAL_CHECK==='1';
+ const live=personal?{channels:[]}:JSON.parse(await get(base+'/api/catalog',{limit:10*1024*1024}));
+ if(!personal&&(!Array.isArray(live.channels)||live.channels.length<1000||live.status?.channels!=='fulfilled'||live.status?.streams!=='fulfilled'))throw Error('Live catalog incomplete; cannot deduplicate');
  const known=new Set(live.channels.flatMap(c=>(c.sources||[]).map(s=>s.url))),seen=new Set(),rows=new Map();
  const stats={discovered:0,duplicates:0,skipped:0};
  const add=c=>{
   stats.discovered++;if(stats.discovered>25000)throw Error('Too many playlist entries; split into batches');
   if(c.blocked||!c.name||restricted(c.name+' '+c.group)||!media(c.url)){stats.skipped++;return}
   if(known.has(c.url)||seen.has(c.url)){stats.duplicates++;return}
-  if(seen.size>=1500)throw Error('More than 1,500 eligible unique sources; split the batch');
+  if(seen.size>=(personal?500:1500))throw Error('Playlist exceeds the supported source limit');
   seen.add(c.url);
   const id=/^[A-Za-z0-9_.:-]{1,160}$/.test(c.id||'')?c.id:'validated:'+hash((c.name+'|'+(c.country||'')).toLowerCase()).slice(0,32);
   const row=rows.get(id)||{id,name:clean(c.name),group:clean(c.group)||'Other',country:clean(c.country,12),sources:[]};
@@ -84,9 +85,10 @@ async function prepare(){
  if(input.source_kind==='playlist_text'){
   if(typeof input.source_input!=='string'||Buffer.byteLength(input.source_input)>1048576)throw Error('Invalid playlist size');
   parsePlaylist(input.source_input,null,add);
- }else if(input.source_kind==='urls'){
+ }else if(input.source_kind==='urls'||(personal&&input.source_kind==='url')){
   const urls=String(input.source_input||'').split(/\r?\n/).map(s=>s.trim()).filter(Boolean);
-  if(!urls.length||urls.length>25)throw Error('Submit 1 to 25 public URLs');
+  if(!urls.length||urls.length>(personal?1:25))throw Error('Invalid source URL count');
+  if(personal&&!urls.every(raw=>{try{return /\.(m3u|m3u8)$/i.test(new URL(raw).pathname)}catch{return false}}))throw Error('Use a direct public playlist URL');
   for(const url of [...new Set(urls)])await scanSource(url,add);
  }else throw Error('Invalid source kind');
  const snapshot={created:new Date().toISOString(),rawChannels:rows.size,rawSources:seen.size,rows:[...rows.values()],intakeStats:stats};
