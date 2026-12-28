@@ -15,7 +15,20 @@ async function authorize(session){
  admin=session.user;$('identity').textContent='Administrator';$('auth').hidden=true;$('workspace').hidden=false;await load();
  }catch(e){if(seq===generation)locked('Administrator verification unavailable. Check that the OrbitView database is active and the admin migration is installed.')}
 }
+async function loadCustomerStats(){
+ if(!admin)return;const seq=generation;
+ try{
+  const {data,error}=await client.auth.getSession();if(error||!data.session)throw Error();
+  const r=await fetch('/api/checker?action=admin',{headers:{Authorization:'Bearer '+data.session.access_token},cache:'no-store'});
+  if(!r.ok)throw Error();const d=await r.json();if(seq!==generation)return;
+  const grid=$('customerStats');grid.replaceChildren();
+  for(const [k,label] of [['checks','Customer checks'],['queued','Queued'],['running','Running'],['completed','Completed'],['refunded','Refunded'],['guest_checks','Guest checks'],['paid_checks','Paid checks'],['paid_accounts','Paid accounts'],['paid_credits_remaining','Paid credits remaining']]){
+   const card=document.createElement('div');card.className='stat';const small=document.createElement('small');small.textContent=label;const b=document.createElement('b');b.textContent=Number.isFinite(d[k])?String(d[k]):'—';card.append(small,b);grid.append(card);
+  }status('customerStatus','Customer usage verified from the private database.');
+ }catch{if(seq===generation)status('customerStatus','Customer credit and queue service is not activated or is unavailable.',true)}
+}
 async function load(){
+ void loadCustomerStats();
  if(!admin||refreshing)return;refreshing=true;const seq=generation;
  try{
  const {data,error}=await client.from('orbit_validation_jobs').select('id,label,status,report,workflow_url,created_at').order('created_at',{ascending:false}).limit(100);
