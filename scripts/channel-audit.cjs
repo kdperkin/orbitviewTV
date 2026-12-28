@@ -36,7 +36,7 @@ async function audit(){
  const browser=await chromium.launch({headless:true, args:['--autoplay-policy=no-user-gesture-required','--disable-background-timer-throttling','--disable-backgrounding-occluded-windows']});
  const result={snapshot:data.created,shard,total,expected:all.length,complete:false,channels:[]};
  const output='audit-result-'+shard+'.json';let cursor=0,done=0;
- async function worker(){
+ async function worker(workerId){
  const context=await browser.newContext({serviceWorkers:'block',ignoreHTTPSErrors:false});let page=await context.newPage(), current=null;
  await context.route('**/*',async route=>{
    const req=route.request(),u=req.url(),t=req.resourceType();
@@ -50,7 +50,7 @@ async function audit(){
    return route.continue();
  });
  await page.goto(base+'/live-tv?view=audit',{waitUntil:'domcontentloaded',timeout:45000});
- await page.waitForFunction(()=>typeof chooseChannel==='function'&&typeof media==='function'&&!!document.querySelector('video#video')&&!!window.Hls,{},{timeout:45000});
+ await page.waitForFunction(()=>typeof chooseChannel==='function'&&!!document.querySelector('video#video')&&!!window.Hls,{},{timeout:45000});
  async function probe(c,s,control=false){
    if(s.skip)return {key:s.key,status:'skipped'};
    let exactStatus=0;let accessBlocked=false;
@@ -79,12 +79,12 @@ async function audit(){
    while(cursor<all.length){
      const c=all[cursor++],checks=[];
      for(const s of c.sources)checks.push(await probe(c,s));
-     result.channels.push({id:c.id,expected:c.sources.length,checks});
+     result.channels.push({id:c.id,expected:c.sources.length,checks,worker:workerId});
      done++;if(done%20===0||done===all.length){write(output,result);console.log('Progress',shard,done,'/',all.length)}
    }
    // A second real playback test after a cooling-off period. Only exact HTTP 404/410
    // responses are eligible for quarantine. Timeouts, geo, CORS and 403 remain inconclusive.
-   const candidates=result.channels.filter(c=>c.checks.some(s=>s.status==='not-found')&&!c.checks.some(s=>s.status==='played'));
+   const candidates=result.channels.filter(c=>c.worker===workerId&&c.checks.some(s=>s.status==='not-found')&&!c.checks.some(s=>s.status==='played'));
    if(candidates.length)await sleep(300000);
    const byId=new Map(all.map(c=>[c.id,c]));
    for(const row of candidates){
@@ -97,7 +97,7 @@ async function audit(){
    }
  }finally{await context.close()}
  }
- try{const workers=await Promise.allSettled([worker(),worker()]);if(workers.some(w=>w.status==='rejected'))throw Error(workers.filter(w=>w.status==='rejected').map(w=>String(w.reason)).join('; '));result.complete=result.channels.length===all.length; if(!result.complete)throw Error('Incomplete shard');}finally{write(output,result);await browser.close()}
+ try{const workers=await Promise.allSettled([worker(0),worker(1)]);if(workers.some(w=>w.status==='rejected'))throw Error(workers.filter(w=>w.status==='rejected').map(w=>String(w.reason)).join('; '));result.complete=result.channels.length===all.length; if(!result.complete)throw Error('Incomplete shard');}finally{write(output,result);await browser.close()}
 }
 function merge(){
  const snap=read('audit-snapshot.json'),total=Number(process.env.SHARDS||12),seen=new Set(),quarantine=new Set(),stats={channels:snap.rows.length,rawSources:snap.rawSources,eligibleSources:0,checkedSources:0,playedChannels:0,failedChannels:0,inconclusiveChannels:0,noEligibleSources:0,confirmedDeadSources:0,complete:false};
