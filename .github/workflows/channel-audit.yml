@@ -10,7 +10,7 @@ concurrency:
 permissions:
   contents: read
 env:
-  SHARDS: '12'
+  SHARDS: '20'
 jobs:
   snapshot:
     runs-on: ubuntu-24.04
@@ -41,7 +41,7 @@ jobs:
           npm install --no-save --ignore-scripts playwright@1.58.2
           npx playwright install --with-deps chromium
       - name: Create synthetic playback control
-        run: ffmpeg -hide_banner -loglevel error -f lavfi -i testsrc2=size=320x180:rate=25 -t 5 -c:v libx264 -pix_fmt yuv420p -movflags +faststart audit-control.mp4
+        run: base64 --decode scripts/audit-control.mp4.b64 > audit-control.mp4
       - name: Verify actual player and sample live channels
         env:
           SHARD: '0'
@@ -50,12 +50,12 @@ jobs:
   playback:
     needs: smoke
     runs-on: ubuntu-24.04
-    timeout-minutes: 300
+    timeout-minutes: 350
     strategy:
       fail-fast: false
       max-parallel: 3
       matrix:
-        shard: [0,1,2,3,4,5,6,7,8,9,10,11]
+        shard: [0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19]
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
@@ -68,7 +68,7 @@ jobs:
           npm install --no-save --ignore-scripts playwright@1.58.2
           npx playwright install --with-deps chromium
       - name: Create synthetic playback control
-        run: ffmpeg -hide_banner -loglevel error -f lavfi -i testsrc2=size=320x180:rate=25 -t 5 -c:v libx264 -pix_fmt yuv420p -movflags +faststart audit-control.mp4
+        run: base64 --decode scripts/audit-control.mp4.b64 > audit-control.mp4
       - name: Audit actual website player
         env:
           SHARD: ${{ matrix.shard }}
