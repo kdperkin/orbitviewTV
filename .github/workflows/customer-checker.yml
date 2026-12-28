@@ -1,0 +1,29 @@
+name: OrbitView private customer checker
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '17,47 * * * *'
+permissions:
+  contents: read
+concurrency:
+  group: orbitview-private-checker
+  cancel-in-progress: false
+jobs:
+  check:
+    # No queue is accessed until the owner explicitly enables this worker.
+    if: vars.ORBIT_CHECKER_ENABLED == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 190
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Install isolated playback browser
+        run: |
+          npm install --no-save --ignore-scripts playwright@1.58.2
+          npx playwright install --with-deps chromium
+      - name: Process one private queue item
+        env:
+          ORBIT_CHECKER_SERVICE_ROLE: ${{ secrets.ORBIT_CHECKER_SERVICE_ROLE }}
+        run: node scripts/checker-worker.cjs
+      # No uploaded artifacts, printed source data, or repository writes.
